@@ -41,7 +41,7 @@ Every chapter's ComicInfo.xml now has the series summary, genres, the reading di
 
 The shrinker used by extension builds removes trivial constructors, including those of parent classes. The converter now
 adds any constructor that is called but missing (`DexNewInstanceCorrector.PlanMissingConstructors`). Without this, 1.6
-extensions fail with `NoSuchMethodError: ….<init>()V`. Extensions converted by an older build must be reinstalled.
+extensions fail with `NoSuchMethodError: ….<init>()V`. The converter version was raised, so installed extensions are converted again at startup.
 
 ## Page images refused with 403
 
