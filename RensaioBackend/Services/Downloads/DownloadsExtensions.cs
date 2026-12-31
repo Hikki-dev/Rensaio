@@ -123,7 +123,7 @@ public static class DownloadsExtensions
             HashSet<decimal> held = allSeries.SelectMany(s => s.Chapters)
                 .Where(c => !string.IsNullOrEmpty(c.Filename) && !c.IsDeleted && c.Number.HasValue).Select(c => c.Number!.Value)
                 .Concat(onDisk ?? new HashSet<decimal>()).ToHashSet();
-            wanted = wanted.Where(c => c.ParsedNumber is not decimal n || !ChapterFilter.IsHeldInAnotherForm(n, held)).ToList();
+            wanted = wanted.Where(c => !ChapterFilter.IsHeldInAnotherForm(c.ParsedNumber, held)).ToList();
 
             if (serie.ContinueAfterChapter != null)
             {
