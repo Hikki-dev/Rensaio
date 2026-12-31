@@ -57,3 +57,7 @@ Some image hosts want the site as `Referer` and not every extension sends it. A 
 
 `dotnet run --project tools/tests/ParserCheck`, `dotnet run --project tools/tests/BridgeCheck`, `dotnet test RensaioBackend.Tests`
 (the image build runs all three).
+
+## Extension version choice
+
+Picking a version or auto-update for an extension was applied to a copy and never saved. It is saved now.

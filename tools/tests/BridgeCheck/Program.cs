@@ -1,6 +1,7 @@
 // The extension converter must repair constructors R8 strips from extension classes (run: dotnet run).
 using Microsoft.Extensions.Logging.Abstractions;
 using Mihon.ExtensionsBridge.Core.Services;
+using Mihon.ExtensionsBridge.Models;
 using org.objectweb.asm;
 using org.objectweb.asm.tree;
 
@@ -50,6 +51,14 @@ Expect(Ctors(intParent) == 0, "no impossible constructor");
 var lib = Class("x", "java/util/ArrayList", ("()V", "java/util/ArrayList"));
 Correct(lib);
 Expect(Ctors(lib) == 1, "library parent untouched");
+
+// The version and auto-update you pick on a copy must reach the stored record.
+RepositoryGroup Group(int active, bool auto) => new() { Name = "g", ActiveEntry = active, AutoUpdate = auto, Entries = [new(), new()] };
+var stored = Group(0, false);
+ExtensionManager.ApplyChoice(stored, Group(1, true));
+Expect(stored.ActiveEntry == 1 && stored.AutoUpdate, "chosen version and auto-update are kept");
+try { ExtensionManager.ApplyChoice(stored, Group(5, true)); Expect(false, "bad index refused"); } catch (InvalidOperationException) { }
+Expect(stored.ActiveEntry == 1, "a refused choice changes nothing");
 
 Console.WriteLine(bad == 0 ? "bridge ok" : $"{bad} failed");
 return bad;

@@ -198,13 +198,24 @@ namespace Mihon.ExtensionsBridge.Core.Services
             throw new InvalidOperationException("Group not found in local repository groups.");
         }
 
+        /// <summary>
+        /// Callers get copies from <see cref="ListExtensions"/>, so their chosen version and auto-update setting have to
+        /// be carried over to the stored group, or they are lost.
+        /// </summary>
+        internal static RepositoryGroup ApplyChoice(RepositoryGroup stored, RepositoryGroup chosen)
+        {
+            if (chosen.ActiveEntry < 0 || chosen.ActiveEntry >= stored.Entries.Count)
+                throw new InvalidOperationException("Active entry index is out of bounds for repository group.");
+            stored.ActiveEntry = chosen.ActiveEntry;
+            stored.AutoUpdate = chosen.AutoUpdate;
+            return stored;
+        }
+
         public async Task<RepositoryGroup> SetActiveExtensionVersionAsync(RepositoryGroup group, CancellationToken token = default)
         {
             if (!_localInitialized)
                 throw new InvalidOperationException("Local extensions not initialized.");
-            group = ResolveLocal(group);
-            if (group.ActiveEntry < 0 || group.ActiveEntry >= group.Entries.Count)
-                throw new InvalidOperationException("Active entry index is out of bounds for repository group.");
+            group = ApplyChoice(ResolveLocal(group)!, group);
             RepositoryEntry current = group.Entries[group.ActiveEntry];
             await _localExtensionsLock.WaitAsync(token).ConfigureAwait(false);
             try
