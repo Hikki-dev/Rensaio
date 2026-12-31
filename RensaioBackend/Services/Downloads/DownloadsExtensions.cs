@@ -120,6 +120,11 @@ public static class DownloadsExtensions
                 wanted = wanted.Where(c => !exists.Contains(c.ParsedNumber)).ToList();
             }
 
+            HashSet<decimal> held = allSeries.SelectMany(s => s.Chapters)
+                .Where(c => !string.IsNullOrEmpty(c.Filename) && !c.IsDeleted && c.Number.HasValue).Select(c => c.Number!.Value)
+                .Concat(onDisk ?? new HashSet<decimal>()).ToHashSet();
+            wanted = wanted.Where(c => c.ParsedNumber is not decimal n || !ChapterFilter.IsHeldInAnotherForm(n, held)).ToList();
+
             if (serie.ContinueAfterChapter != null)
             {
                 // holes between the chapters you have are filled too (a few at a time)

@@ -36,3 +36,24 @@ Settings, Extra libraries: add names such as `Manga 18+` or `Comics`. Each is a 
 ## Metadata for Komga
 
 Every chapter's ComicInfo.xml now has the series summary, genres, the reading direction (`Manga`: right to left for manga, left to right for manhwa and manhua) and an age rating from the genres (`Adults Only 18+`, `Mature 17+`). Each series folder gets a `cover.jpg` and a Mylar `series.json` (title, summary, status, age rating) when they are missing, after a download or when the series is saved. Nothing existing is replaced. The rules are in `Services/Helpers/ComicMetadata.cs` and checked by `tools/tests/ParserCheck`. The "update all titles" action rewrites older chapters' ComicInfo.xml with the new fields.
+
+## Newer (1.6) Keiyoushi extensions
+
+The shrinker used by extension builds removes trivial constructors, including those of parent classes. The converter now
+adds any constructor that is called but missing (`DexNewInstanceCorrector.PlanMissingConstructors`). Without this, 1.6
+extensions fail with `NoSuchMethodError: ….<init>()V`. Extensions converted by an older build must be reinstalled.
+
+## Page images refused with 403
+
+Some image hosts want the site as `Referer` and not every extension sends it. A refused page is retried once with it.
+
+## One chapter, one file
+
+- A source whose download already failed no longer stops another source from queueing the same chapter.
+- A queued job is dropped if another source got the chapter while it waited (a permanent source still replaces a temporary one).
+- Sites number differently: with 12 on disk, another site's 12.1 and 12.2 are not new chapters, and the other way round.
+
+## Checks
+
+`dotnet run --project tools/tests/ParserCheck`, `dotnet run --project tools/tests/BridgeCheck`, `dotnet test RensaioBackend.Tests`
+(the image build runs all three).

@@ -34,4 +34,22 @@ public static class ChapterFilter
             return false;
         return true;
     }
+
+    /// <summary>
+    /// Sites number chapters differently: one has 12, another splits it into 12.1 and 12.2. A chapter you already have
+    /// in the other form is not a new chapter.
+    /// </summary>
+    public static bool IsHeldInAnotherForm(decimal number, ISet<decimal> held) => IsHeldInAnotherForm(number, held, AllowFractions);
+
+    public static bool IsHeldInAnotherForm(decimal number, ISet<decimal> held, bool allowFractions)
+    {
+        decimal whole = decimal.Truncate(number);
+        if (number == whole)
+            return held.Contains(whole + 0.1m) && held.Contains(whole + 0.2m);   // you have it split
+        return !allowFractions && held.Contains(whole);                          // you have it whole
+    }
+
+    /// <summary>True when a different source of the series has a file for this chapter.</summary>
+    public static bool HeldElsewhere(IEnumerable<(Guid Source, decimal? Number, string? File, bool Deleted)> chapters, Guid source, decimal number) =>
+        chapters.Any(c => c.Source != source && c.Number == number && !c.Deleted && !string.IsNullOrEmpty(c.File));
 }

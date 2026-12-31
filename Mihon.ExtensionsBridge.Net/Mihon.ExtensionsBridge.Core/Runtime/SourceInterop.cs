@@ -372,10 +372,22 @@ namespace Mihon.ExtensionsBridge.Core.Runtime
                     throw new ArgumentException("Page URL is null or empty.", nameof(page.ImageUrl));
 
                 var spage = page.ToSPage();
-                Response? response = await KotlinSuspendBridge.CallSuspend<Response>((cont) =>
+                Response? response;
+                try
                 {
-                    return _httpSource.getImage(spage, cont);
-                }, token).ConfigureAwait(false);
+                    response = await KotlinSuspendBridge.CallSuspend<Response>((cont) =>
+                    {
+                        return _httpSource.getImage(spage, cont);
+                    }, token).ConfigureAwait(false);
+                }
+                catch (HttpException ex) when (ex.getCode() == 403)
+                {
+                    // Some image hosts (MangaKatana) refuse requests without the site as Referer,
+                    // and not every extension sends one. Retry once with it.
+                    var headers = _httpSource.getHeaders().newBuilder().set("Referer", _httpSource.getBaseUrl() + "/").build();
+                    Request retry = RequestsKt.GET(page.ImageUrl, headers, CacheControl.FORCE_NETWORK);
+                    response = await Task.Run(() => _httpSource.getClient().newCall(retry).execute(), token).ConfigureAwait(false);
+                }
                 if (response == null)
                     throw new HttpRequestException("Image response was null.");
                 if (response.code() != 200)

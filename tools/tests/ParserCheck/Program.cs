@@ -108,4 +108,27 @@ Expect(ComicMetadata.MangaFlag(null, []), "", "nothing known");
 Expect(ComicMetadata.Summary("<p>Hello &amp; <b>bye</b></p>"), "Hello & bye", "html summary");
 Expect(ComicMetadata.Summary("  "), "", "blank summary");
 Expect(ComicMetadata.Summary(new string('x', 5000)).Length.ToString(), "4000", "long summary is cut");
+// split against whole numbering
+void Form(decimal n, decimal[] held, bool want, string label, bool frac = false) => Expect(ChapterFilter.IsHeldInAnotherForm(n, new HashSet<decimal>(held), frac).ToString(), want.ToString(), label);
+Form(1.1m, [1], true, "part of a chapter you have whole");
+Form(95.1m, [95], true, "new part of your last chapter");
+Form(1.2m, [1.1m], false, "second part after the first");
+Form(2.1m, [1], false, "part of a chapter you lack");
+Form(1, [1.1m, 1.2m], true, "whole chapter you have split");
+Form(10, [10.5m], false, "an extra does not stand for its chapter");
+Form(10, [10.1m], false, "one part only is not the whole chapter");
+Form(10.5m, [10], false, "extras allowed by setting", true);
+Form(0, [], false, "nothing held");
+
+// one chapter, one file across sources
+Guid me = Guid.NewGuid(), other = Guid.NewGuid();
+void Else(Guid source, decimal? n, string? file, bool deleted, bool want, string label) => Expect(ChapterFilter.HeldElsewhere([(source, n, file, deleted)], me, 5).ToString(), want.ToString(), label);
+Else(other, 5, "a.cbz", false, true, "other source has it");
+Else(me, 5, "a.cbz", false, false, "my own copy does not count");
+Else(other, 6, "a.cbz", false, false, "different chapter");
+Else(other, 5, "", false, false, "listed but not downloaded");
+Else(other, 5, null, false, false, "no file");
+Else(other, 5, "a.cbz", true, false, "deleted copy");
+Else(other, null, "a.cbz", false, false, "no number");
+
 Console.WriteLine(bad == 0 ? "parser ok" : $"{bad} failed"); return bad;

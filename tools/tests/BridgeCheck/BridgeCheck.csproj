@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../../../Mihon.ExtensionsBridge.Net/Mihon.ExtensionsBridge.Core/Mihon.ExtensionsBridge.Core.csproj" />
+    <Reference Include="Android.Compat"><HintPath>../../../Mihon.ExtensionsBridge.Net/libs/Android.Compat.dll</HintPath></Reference>
+    <PackageReference Include="IKVM" Version="8.15.0" /></ItemGroup>
+</Project>

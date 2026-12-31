@@ -339,12 +339,44 @@ namespace Mihon.ExtensionsBridge.Core.Services
                 }
             }
 
+            PlanMissingConstructors(byName, ctorNeeded);
             int synth = SynthesizeConstructors(byName, ctorNeeded);
 
             if (retyped > 0 || synth > 0 || splitLocals > 0 || itfFixed > 0 || ctorSuper > 0)
                 _logger.LogDebug(
                     "DexNewInstanceCorrector: retypedNew={Retyped} synthCtors={Synth} splitLocals={SplitLocals} itfStaticFixed={ItfFixed} ctorSuperRetargeted={CtorSuper} skippedMethods={Skipped}",
                     retyped, synth, splitLocals, itfFixed, ctorSuper, skippedMethods);
+        }
+
+        /// <summary>
+        /// Last sweep: any <c>invokespecial X.&lt;init&gt;</c> still pointing at a class in the JAR that has no such
+        /// constructor gets one planned. R8 strips trivial constructors from parent classes too, so a subclass
+        /// constructor calls <c>Parent.&lt;init&gt;()V</c> that does not exist (NoSuchMethodError in Keiyoushi 1.6
+        /// extensions).
+        /// </summary>
+        private static void PlanMissingConstructors(Dictionary<string, ClassNode> byName,
+            HashSet<(string cls, string desc, string? superToCall)> ctorNeeded)
+        {
+            foreach (var cn in byName.Values)
+                for (int i = 0; i < cn.methods.size(); i++)
+                    for (AbstractInsnNode p = ((MethodNode)cn.methods.get(i)).instructions.getFirst(); p != null; p = p.getNext())
+                    {
+                        if (p is not MethodInsnNode call || call.getOpcode() != Opcodes.INVOKESPECIAL || call.name != "<init>")
+                            continue;
+                        var links = new List<(string cls, string desc, string? superToCall)>();
+                        string cur = call.owner;
+                        while (links.Count < 16 && byName.TryGetValue(cur, out var node) && !HasConstructor(node, call.desc))
+                        {
+                            string sup = node.superName ?? "java/lang/Object";
+                            links.Add((cur, call.desc, sup));
+                            cur = sup;
+                        }
+                        // java/lang/Object only has ()V: never synthesise a call it cannot satisfy.
+                        if (cur == "java/lang/Object" && call.desc != "()V")
+                            continue;
+                        foreach (var link in links)
+                            ctorNeeded.Add(link);
+                    }
         }
 
         /// <summary>

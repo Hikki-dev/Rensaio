@@ -28,6 +28,10 @@ jobs:
         with: { version: 10 }
       - name: Check the chapter name reader
         run: dotnet run --project tools/tests/ParserCheck
+      - name: Check the extension converter
+        run: dotnet run --project tools/tests/BridgeCheck
+      - name: Unit tests
+        run: dotnet test RensaioBackend.Tests
       - name: Frontend
         working-directory: RensaioFrontend
         run: pnpm install --frozen-lockfile && pnpm run build

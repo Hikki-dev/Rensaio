@@ -106,6 +106,21 @@ namespace RensaioBackend.Services.Downloads
                 return await RescheduleDownloadAsync(ch, token).ConfigureAwait(false);
             }
             string provider = src.Name + "(" + src.Language + ")";
+
+            // another source may have got this chapter while this job waited: one chapter, one file.
+            // A permanent source still replaces what a temporary one holds.
+            if (!ch.IsUpdate && ch.Chapter.ParsedNumber is decimal wantedNumber)
+            {
+                List<SeriesProviderEntity> sources = await _db.SeriesProviders.AsNoTracking()
+                    .Where(a => a.SeriesId == ch.SeriesId).ToListAsync(token).ConfigureAwait(false);
+                bool permanent = sources.Any(a => a.Id == ch.SeriesProviderId && a.IsStorage);
+                if (ChapterFilter.HeldElsewhere(sources.Where(a => !permanent || a.IsStorage)
+                        .SelectMany(a => a.Chapters.Select(c => (a.Id, c.Number, c.Filename, c.IsDeleted))), ch.SeriesProviderId, wantedNumber))
+                {
+                    _logger.LogInformation("Chapter {ChapterNumber} of '{Title}' was already downloaded from another source; dropping the {Provider} job.", wantedNumber, ch.Title, providerName);
+                    return JobResult.Success;
+                }
+            }
             try
             {
                 List<Page>? pages = await _mihon.MihonErrorWrapperAsync(
@@ -432,7 +447,7 @@ namespace RensaioBackend.Services.Downloads
                     try
                     {
                         ChapterDownload? pd = string.IsNullOrEmpty(pj) ? null : JsonSerializer.Deserialize<ChapterDownload>(pj);
-                        if (pd != null)
+                        if (pd != null && pd.Retries == 0)   // a source that already failed does not hold the chapter back
                             pending.Add((pd.SeriesProviderId, pd.Chapter.ParsedNumber));
                     }
                     catch (JsonException) { }
@@ -525,7 +540,7 @@ namespace RensaioBackend.Services.Downloads
                 return JobResult.Failed;
             }
             
-            string groupKey = $"{download.MihonId}";
+            string groupKey = $"{download.ProviderName}";   // same group as the first try, so the per-source limit still applies
             DateTime nextTime = DateTime.UtcNow.Add(appSettings.ChapterDownloadFailRetryTime);
             await _jobManagementService.ScheduleJobAsync(JobType.Download, download, nextTime, "Downloads", key, groupKey, download.SeriesId.ToString(), Priority.Normal, download.Retries, token).ConfigureAwait(false);
 
